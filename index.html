@@ -595,6 +595,16 @@ async function showSlide(i) {
   if (photos.length > 1) getFull(photos[(slideIdx + 1) % photos.length].id); // prefetch
 }
 
+/* "Hutch" can remove any photo (e.g. one they added from a different device),
+   not just ones matching this device's id. Matched on the typed name, so it
+   only applies while playing as that name. */
+function isSuperUser() {
+  return guestName.trim().toLowerCase() === "hutch";
+}
+function canDelete(photo) {
+  return photo.deviceId === deviceId || isSuperUser();
+}
+
 function updateSlideChrome() {
   const has = photos.length > 0;
   stageMsg.hidden = has;
@@ -602,14 +612,17 @@ function updateSlideChrome() {
   slideCount.textContent = has ? `${slideIdx + 1} / ${photos.length}` : "";
   slideBy.textContent = has ? `Added by ${photos[slideIdx].by}` : "";
   playBtn.hidden = photos.length < 2;
-  deleteBtn.hidden = !(has && photos[slideIdx].deviceId === deviceId);
+  deleteBtn.hidden = !(has && canDelete(photos[slideIdx]));
   markActiveThumb();
 }
 
 async function deleteCurrentPhoto() {
-  if (!photos.length || photos[slideIdx].deviceId !== deviceId) return;
-  if (!confirm("Remove this photo for everyone? This can't be undone.")) return;
+  if (!photos.length || !canDelete(photos[slideIdx])) return;
   const photo = photos[slideIdx];
+  const msg = photo.deviceId === deviceId
+    ? "Remove this photo for everyone? This can't be undone."
+    : `Remove this photo (added by ${photo.by}) for everyone? This can't be undone.`;
+  if (!confirm(msg)) return;
   deleteBtn.disabled = true;
   try {
     await Promise.all([
