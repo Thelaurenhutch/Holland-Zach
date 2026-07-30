@@ -19,6 +19,7 @@ Firebase's web config (the `apiKey`, `databaseURL`, etc.) isn't a private secret
 ```json
 {
   "rules": {
+    "config": { ".read": true, ".write": false },
     "votes": { ".read": true, ".write": true },
     "game":  { ".read": true, ".write": true },
     "photos":    { ".read": true, ".write": true },
@@ -34,7 +35,12 @@ This is still open to anyone with the database URL (there's no login system here
 Photos are stored in the Realtime Database itself (shrunk in the browser first, ~200–500KB each), so there's nothing extra to enable — no Cloud Storage, no billing card. The free tier is 1 GB stored / 10 GB downloaded per month, which is far more than a shower's worth of photos.
 
 ## 2. Edit before publishing
-- `index.html`: replace `PASTE_YOUR_GOOGLE_MEET_LINK_HERE` and the date/time line.
+- The Google Meet link is **not** stored in this file/repo — it's kept private in Firebase so it doesn't end up public on GitHub. In the Firebase console, go to **Realtime Database → Data** and add:
+  ```json
+  { "config": { "meetLink": "https://meet.google.com/xxx-xxxx-xxx" } }
+  ```
+  (Click the `+` next to your database root, add a node named `config`, then inside it a node named `meetLink` with your real link as the value.) The page fetches this at runtime and fills in the **Join the Google Meet** button.
+- `index.html`: replace the date/time line (`Sunday · 9.13.26 · 3:00 PM Eastern`).
 - `game.html` and `results.html`: adjust the `questions` array if you want to tweak any prompts (must match exactly between the two, same order).
 
 ## 3. GitHub Pages
