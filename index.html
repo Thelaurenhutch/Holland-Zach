@@ -340,9 +340,46 @@
     background:none;border:none;color:var(--cream);
     font-size:2rem;line-height:1;cursor:pointer;
   }
+
+  /* ---------- CORNER FLORALS ---------- */
+  .corner-floral{
+    position:fixed;
+    width:70px;height:70px;
+    pointer-events:none;
+    z-index:1;
+    opacity:.32;
+  }
+  .corner-floral svg{width:100%;height:100%;display:block;}
+  .corner-floral path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .corner-floral circle{fill:currentColor;stroke:none;}
+  .corner-floral.tl{top:0;left:0;color:var(--moss);}
+  .corner-floral.tr{top:0;right:0;color:var(--rose);transform:scaleX(-1);}
+  .corner-floral.bl{bottom:0;left:0;color:var(--rose);transform:scaleY(-1);}
+  .corner-floral.br{bottom:0;right:0;color:var(--moss);transform:scale(-1,-1);}
+  @media (min-width:820px){
+    .corner-floral{width:130px;height:130px;opacity:.4;}
+  }
 </style>
 </head>
 <body>
+
+<svg class="corner-floral tl" aria-hidden="true" viewBox="0 0 130 130"><use href="#florSprig"/></svg>
+<svg class="corner-floral tr" aria-hidden="true" viewBox="0 0 130 130"><use href="#florSprig"/></svg>
+<svg class="corner-floral bl" aria-hidden="true" viewBox="0 0 130 130"><use href="#florSprig"/></svg>
+<svg class="corner-floral br" aria-hidden="true" viewBox="0 0 130 130"><use href="#florSprig"/></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="florSprig">
+      <path d="M6,124 C30,96 20,64 46,40 C62,26 76,20 86,14"/>
+      <path d="M18,96 C28,88 38,86 41,74 C33,78 21,82 14,90 C12,93 14,96 18,96 Z"/>
+      <path d="M32,70 C44,63 50,51 47,39 C37,44 27,53 24,63 C22,68 27,72 32,70 Z"/>
+      <path d="M48,44 C58,36 62,23 56,12 C48,19 39,29 36,39 C34,44 42,48 48,44 Z"/>
+      <path d="M64,32 C74,25 78,14 72,4 C64,10 56,20 53,29 C51,34 58,36 64,32 Z"/>
+      <circle cx="86" cy="14" r="2.6"/>
+      <circle cx="92" cy="6" r="2"/>
+    </g>
+  </defs>
+</svg>
 
 <section class="hero">
   <div class="seal">H&amp;Z</div>
