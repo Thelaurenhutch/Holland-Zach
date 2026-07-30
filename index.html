@@ -213,6 +213,61 @@
   .slideshow:fullscreen .slide-meta{color:var(--cream);opacity:.85;}
   .slideshow:fullscreen .icon-btn{color:var(--rose);}
 
+  /* ---------- RECIPE BOOK ---------- */
+  .recipes{background:var(--cream-deep);}
+  .book{
+    position:relative;width:100%;max-width:640px;
+    aspect-ratio:3/4;max-height:66vh;
+    perspective:1800px;
+  }
+  .book-page{
+    position:absolute;inset:0;
+    background:#FFFDF6;
+    border-radius:12px;
+    box-shadow:0 14px 34px rgba(58,42,30,.14);
+    padding:1.8rem 1.6rem;
+    overflow-y:auto;
+    border:1px solid rgba(58,42,30,.08);
+  }
+  .book-flip{
+    transform-origin:left center;
+    backface-visibility:hidden;
+    z-index:2;
+  }
+  .book-msg{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;padding:2rem;
+    font-size:.85rem;opacity:.55;line-height:1.5;
+    background:#FFFDF6;border-radius:12px;
+  }
+  .book-msg[hidden]{display:none;}
+  .book-meta{width:100%;max-width:640px;}
+  .recipe-page-title{
+    font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:600;
+    margin-bottom:.8rem;padding-right:2rem;
+  }
+  .recipe-page-img{
+    width:100%;border-radius:8px;display:block;margin-bottom:.8rem;
+  }
+  .recipe-page-text{
+    font-size:.88rem;line-height:1.6;white-space:pre-wrap;
+  }
+  .recipe-form{
+    width:100%;max-width:640px;margin-top:1.8rem;
+    display:flex;flex-direction:column;gap:.7rem;align-items:stretch;
+  }
+  .recipe-form input[type="text"], .recipe-form textarea{
+    width:100%;padding:.85rem 1rem;border-radius:12px;
+    border:1px solid rgba(58,42,30,.2);background:#fff;
+    font-family:'Jost';font-size:.9rem;color:var(--espresso);
+    resize:vertical;
+  }
+  .recipe-form input:focus, .recipe-form textarea:focus{outline:2px solid var(--moss);outline-offset:1px;}
+  .recipe-photo-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
+  .upload-btn.small{padding:.6rem 1.2rem;font-size:.76rem;}
+  .recipe-form button[type="submit"]{border:none;cursor:pointer;}
+
   /* ---------- GAME TEASER ---------- */
   .game-teaser{background:var(--cream-deep);}
   .game-teaser .script{font-size:1.6rem;color:var(--moss);display:block;margin-bottom:.6rem;}
@@ -316,6 +371,41 @@
   </div>
 
   <div class="thumbs" id="thumbs"></div>
+</section>
+
+<section class="band recipes" id="recipes">
+  <div class="eyebrow">Recipe Box</div>
+  <h2>Share a Favorite Recipe</h2>
+  <p class="band-sub">Type one in, or snap a photo of a card — every recipe joins one big book for Holland &amp; Zach.</p>
+
+  <div class="book" id="book">
+    <div class="book-page" id="pageStatic"></div>
+    <div class="book-page book-flip" id="pageFlip"></div>
+    <div class="book-msg" id="bookMsg">No recipes yet — be the first to add one.</div>
+    <button class="nav prev" id="recipePrev" hidden aria-label="Previous recipe">‹</button>
+    <button class="nav next" id="recipeNext" hidden aria-label="Next recipe">›</button>
+  </div>
+  <div class="slide-meta book-meta">
+    <span class="by" id="recipeBy"></span>
+    <span class="right">
+      <span id="recipeCount"></span>
+      <button class="icon-btn danger" id="recipeDeleteBtn" hidden>Remove</button>
+    </span>
+  </div>
+
+  <form class="recipe-form" id="recipeForm">
+    <input type="text" id="recipeTitle" placeholder="Recipe name (e.g. Grandma's Chili)" maxlength="60">
+    <textarea id="recipeText" placeholder="Ingredients, steps, notes… (optional if you're attaching a photo)" rows="5" maxlength="4000"></textarea>
+    <div class="recipe-photo-row">
+      <label class="upload-btn small">
+        <input type="file" id="recipePhotoInput" accept="image/*" hidden>
+        <span id="recipePhotoLabel">+ Attach a photo</span>
+      </label>
+      <button type="button" class="icon-btn danger" id="recipePhotoClear" hidden>Remove photo</button>
+    </div>
+    <button type="submit" class="upload-btn" id="recipeSubmitBtn">Add to the recipe book</button>
+    <span class="upload-status" id="recipeStatus"></span>
+  </form>
 </section>
 
 <section class="band game-teaser" id="gameTeaser">
@@ -595,16 +685,6 @@ async function showSlide(i) {
   if (photos.length > 1) getFull(photos[(slideIdx + 1) % photos.length].id); // prefetch
 }
 
-/* "Hutch" can remove any photo (e.g. one they added from a different device),
-   not just ones matching this device's id. Matched on the typed name, so it
-   only applies while playing as that name. */
-function isSuperUser() {
-  return guestName.trim().toLowerCase() === "hutch";
-}
-function canDelete(photo) {
-  return photo.deviceId === deviceId || isSuperUser();
-}
-
 function updateSlideChrome() {
   const has = photos.length > 0;
   stageMsg.hidden = has;
@@ -612,17 +692,14 @@ function updateSlideChrome() {
   slideCount.textContent = has ? `${slideIdx + 1} / ${photos.length}` : "";
   slideBy.textContent = has ? `Added by ${photos[slideIdx].by}` : "";
   playBtn.hidden = photos.length < 2;
-  deleteBtn.hidden = !(has && canDelete(photos[slideIdx]));
+  deleteBtn.hidden = !(has && photos[slideIdx].deviceId === deviceId);
   markActiveThumb();
 }
 
 async function deleteCurrentPhoto() {
-  if (!photos.length || !canDelete(photos[slideIdx])) return;
+  if (!photos.length || photos[slideIdx].deviceId !== deviceId) return;
+  if (!confirm("Remove this photo for everyone? This can't be undone.")) return;
   const photo = photos[slideIdx];
-  const msg = photo.deviceId === deviceId
-    ? "Remove this photo for everyone? This can't be undone."
-    : `Remove this photo (added by ${photo.by}) for everyone? This can't be undone.`;
-  if (!confirm(msg)) return;
   deleteBtn.disabled = true;
   try {
     await Promise.all([
@@ -687,6 +764,227 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowLeft")  { showSlide(slideIdx - 1); restartAuto(); }
   if (e.key === "ArrowRight") { showSlide(slideIdx + 1); restartAuto(); }
 });
+
+/* ================================================================
+   RECIPE BOOK
+   Same thumb/full split as photos: `recipes/{id}` holds the text
+   plus a small photo thumbnail (if any), `recipeFull/{id}` holds the
+   full-size photo, fetched one page at a time. Pages "turn" via a
+   single flipping leaf (CSS rotateY) sitting on top of the page
+   underneath it.
+   ================================================================ */
+const book            = document.getElementById("book");
+const pageStatic       = document.getElementById("pageStatic");
+const pageFlip         = document.getElementById("pageFlip");
+const bookMsg          = document.getElementById("bookMsg");
+const recipeBy         = document.getElementById("recipeBy");
+const recipeCount      = document.getElementById("recipeCount");
+const recipePrev       = document.getElementById("recipePrev");
+const recipeNext       = document.getElementById("recipeNext");
+const recipeDeleteBtn  = document.getElementById("recipeDeleteBtn");
+
+let recipes = [];        // [{id, by, deviceId, ts, title, text, thumb}] oldest → newest
+let recipeIdx = 0;
+const recipeFullCache = new Map();
+
+function renderRecipePage(el, r) {
+  if (!r) { el.innerHTML = ""; return; }
+  el.innerHTML = `
+    <div class="recipe-page-title">${esc(r.title)}</div>
+    ${r.thumb ? `<img class="recipe-page-img" data-id="${esc(r.id)}" src="${r.thumb}" alt="">` : ""}
+    ${r.text ? `<div class="recipe-page-text">${esc(r.text)}</div>` : ""}
+  `;
+}
+
+function updateBookChrome() {
+  const has = recipes.length > 0;
+  bookMsg.hidden = has;
+  recipePrev.hidden = recipeNext.hidden = recipes.length < 2;
+  recipeCount.textContent = has ? `${recipeIdx + 1} / ${recipes.length}` : "";
+  recipeBy.textContent = has ? `${recipes[recipeIdx].by}'s recipe` : "";
+  recipeDeleteBtn.hidden = !(has && recipes[recipeIdx].deviceId === deviceId);
+}
+
+async function getRecipeFull(id) {
+  if (recipeFullCache.has(id)) return recipeFullCache.get(id);
+  const snap = await db.ref(`recipeFull/${id}`).once("value");
+  const url = snap.val();
+  if (url) {
+    if (recipeFullCache.size > 24) recipeFullCache.delete(recipeFullCache.keys().next().value);
+    recipeFullCache.set(id, url);
+  }
+  return url;
+}
+
+async function loadRecipeFull(r) {
+  if (!r || !r.thumb) return;
+  const full = await getRecipeFull(r.id);
+  if (!full || !recipes[recipeIdx] || recipes[recipeIdx].id !== r.id) return;
+  [pageStatic, pageFlip].forEach(el => {
+    const img = el.querySelector(`.recipe-page-img[data-id="${r.id}"]`);
+    if (img) img.src = full;
+  });
+}
+
+function showRecipe(i) {
+  if (!recipes.length) return;
+  recipeIdx = (i + recipes.length) % recipes.length;
+  const r = recipes[recipeIdx];
+  updateBookChrome();
+  pageFlip.style.transition = "none";
+  pageFlip.style.transform = "rotateY(0deg)";
+  renderRecipePage(pageStatic, r);
+  renderRecipePage(pageFlip, r);
+  loadRecipeFull(r);
+}
+
+function turnRecipe(dir) {
+  if (recipes.length < 2) return;
+  const newIdx = (recipeIdx + dir + recipes.length) % recipes.length;
+  const from = recipes[recipeIdx];
+  const to   = recipes[newIdx];
+  renderRecipePage(pageStatic, to);
+  pageFlip.style.transformOrigin = dir === 1 ? "left center" : "right center";
+  pageFlip.style.transition = "none";
+  pageFlip.style.transform = "rotateY(0deg)";
+  renderRecipePage(pageFlip, from);
+  void pageFlip.offsetWidth; // force reflow so the transition below actually animates
+  pageFlip.style.transition = "transform .6s cubic-bezier(.45,.05,.55,.95)";
+  requestAnimationFrame(() => {
+    pageFlip.style.transform = dir === 1 ? "rotateY(-180deg)" : "rotateY(180deg)";
+  });
+  recipeIdx = newIdx;
+  updateBookChrome();
+  loadRecipeFull(to);
+  pageFlip.addEventListener("transitionend", function done() {
+    pageFlip.style.transition = "none";
+    pageFlip.style.transform = "rotateY(0deg)";
+    pageFlip.style.transformOrigin = "left center";
+    renderRecipePage(pageFlip, to);
+    pageFlip.removeEventListener("transitionend", done);
+  });
+}
+
+db.ref("recipes").on("child_added", snap => {
+  const v = snap.val() || {};
+  recipes.push({
+    id: snap.key, by: v.by || "A guest", deviceId: v.deviceId || null, ts: v.ts || 0,
+    title: v.title || "Untitled", text: v.text || "", thumb: v.thumb || ""
+  });
+  if (recipes.length === 1) showRecipe(0);
+  updateBookChrome();
+});
+
+db.ref("recipes").on("child_removed", snap => {
+  const i = recipes.findIndex(r => r.id === snap.key);
+  if (i === -1) return;
+  recipes.splice(i, 1);
+  recipeFullCache.delete(snap.key);
+  if (!recipes.length) {
+    pageStatic.innerHTML = ""; pageFlip.innerHTML = "";
+  } else {
+    showRecipe(Math.min(recipeIdx, recipes.length - 1));
+  }
+  updateBookChrome();
+});
+
+async function deleteCurrentRecipe() {
+  if (!recipes.length || recipes[recipeIdx].deviceId !== deviceId) return;
+  if (!confirm("Remove this recipe for everyone? This can't be undone.")) return;
+  const r = recipes[recipeIdx];
+  recipeDeleteBtn.disabled = true;
+  try {
+    await Promise.all([
+      db.ref(`recipes/${r.id}`).remove(),
+      db.ref(`recipeFull/${r.id}`).remove()
+    ]);
+  } catch (err) {
+    console.error("delete failed", err);
+    alert("Couldn't remove that recipe — check your connection and try again.");
+  }
+  recipeDeleteBtn.disabled = false;
+}
+
+recipePrev.addEventListener("click", () => turnRecipe(-1));
+recipeNext.addEventListener("click", () => turnRecipe(1));
+recipeDeleteBtn.addEventListener("click", deleteCurrentRecipe);
+
+/* Swipe through the book on touch devices. */
+let bookTouchX = null;
+book.addEventListener("touchstart", e => { bookTouchX = e.touches[0].clientX; }, { passive: true });
+book.addEventListener("touchend", e => {
+  if (bookTouchX === null) return;
+  const dx = e.changedTouches[0].clientX - bookTouchX;
+  bookTouchX = null;
+  if (Math.abs(dx) < 40) return;
+  turnRecipe(dx < 0 ? 1 : -1);
+});
+
+/* ---- add-a-recipe form ---- */
+const recipeForm        = document.getElementById("recipeForm");
+const recipeTitleInput  = document.getElementById("recipeTitle");
+const recipeTextInput   = document.getElementById("recipeText");
+const recipeStatus      = document.getElementById("recipeStatus");
+const recipeSubmitBtn   = document.getElementById("recipeSubmitBtn");
+const recipePhotoInput  = document.getElementById("recipePhotoInput");
+const recipePhotoLabel  = document.getElementById("recipePhotoLabel");
+const recipePhotoClear  = document.getElementById("recipePhotoClear");
+let pendingRecipePhoto = null;
+
+recipePhotoInput.addEventListener("change", e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  pendingRecipePhoto = f;
+  recipePhotoLabel.textContent = `📎 ${f.name}`;
+  recipePhotoClear.hidden = false;
+});
+recipePhotoClear.addEventListener("click", () => {
+  pendingRecipePhoto = null;
+  recipePhotoLabel.textContent = "+ Attach a photo";
+  recipePhotoClear.hidden = true;
+});
+
+recipeForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const title = recipeTitleInput.value.trim();
+  const text  = recipeTextInput.value.trim();
+  if (!title) { recipeStatus.textContent = "Give it a name first."; return; }
+  if (!text && !pendingRecipePhoto) { recipeStatus.textContent = "Add some text or attach a photo."; return; }
+  askName(() => submitRecipe(title, text, pendingRecipePhoto));
+});
+
+async function submitRecipe(title, text, photoFile) {
+  recipeStatus.textContent = "Adding your recipe…";
+  recipeSubmitBtn.disabled = true;
+  try {
+    let thumb = "", full = "";
+    if (photoFile) {
+      if (!photoFile.type.startsWith("image/")) throw new Error("not an image");
+      if (photoFile.size > MAX_FILE) throw new Error("too large");
+      const bmp = await loadBitmap(photoFile);
+      thumb = encodeJpeg(bmp, THUMB_DIM, .62);
+      full  = encodeWithinBudget(bmp);
+      if (bmp.close) bmp.close();
+    }
+    const ref = db.ref("recipes").push();
+    if (full) await db.ref(`recipeFull/${ref.key}`).set(full);
+    await ref.set({
+      by: guestName, deviceId, ts: firebase.database.ServerValue.TIMESTAMP,
+      title, text, thumb
+    });
+    recipeForm.reset();
+    pendingRecipePhoto = null;
+    recipePhotoLabel.textContent = "+ Attach a photo";
+    recipePhotoClear.hidden = true;
+    recipeStatus.textContent = "Thank you! Added to the book.";
+  } catch (err) {
+    console.error("recipe upload failed", err);
+    recipeStatus.textContent = "Couldn't add that — try again.";
+  }
+  recipeSubmitBtn.disabled = false;
+  setTimeout(() => { recipeStatus.textContent = ""; }, 6000);
+}
 </script>
 </body>
 </html>

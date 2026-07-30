@@ -22,7 +22,9 @@ Firebase's web config (the `apiKey`, `databaseURL`, etc.) isn't a private secret
     "votes": { ".read": true, ".write": true },
     "game":  { ".read": true, ".write": true },
     "photos":    { ".read": true, ".write": true },
-    "photoFull": { ".read": true, ".write": true }
+    "photoFull": { ".read": true, ".write": true },
+    "recipes":     { ".read": true, ".write": true },
+    "recipeFull":  { ".read": true, ".write": true }
   }
 }
 ```
@@ -74,6 +76,10 @@ Everything lands in a slideshow at the top of the album section — it auto-adva
 A guest can remove a photo they added themselves — a **Remove** button appears next to the slideshow controls whenever the photo currently showing is one they uploaded (matched to their device, not their typed name, so it can't be spoofed by someone else using the same name). It's gone for everyone once removed.
 
 Nobody else can remove someone else's photo from the page itself. If you (Holland & Zach) need to take down a photo someone else posted, go to Firebase console → Realtime Database and delete the matching entry under both `photos` and `photoFull`.
+
+## 7. Recipe book
+
+Below the photo album, guests can add a favorite recipe — typed text, a photo of a recipe card, or both. Every submission becomes a page in one shared book that guests flip through (arrows, swipe, or a click) on `index.html`. Same rules as photos: a guest can remove a recipe they added themselves (matched to their device), and Holland & Zach can delete anyone's by going to Firebase console → Realtime Database and removing the entry under both `recipes` and `recipeFull`.
 
 ## Testing before the day
 
