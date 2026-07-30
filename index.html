@@ -89,6 +89,23 @@
     font-family:'Jost';font-size:.78rem;color:var(--espresso);
     padding:0 0 1px;cursor:pointer;
   }
+  .hero-nav{
+    margin-top:2.2rem;
+    display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;
+  }
+  .hero-nav-item{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:104px;padding:.9rem 1rem;
+    background:var(--cream-deep);
+    border:1px solid rgba(58,42,30,.14);
+    border-radius:14px;
+    text-decoration:none;color:var(--espresso);
+    font-family:'Cormorant Garamond',serif;font-size:.95rem;font-weight:500;
+    letter-spacing:.02em;text-align:center;
+    box-shadow:0 6px 16px rgba(58,42,30,.08);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .hero-nav-item:active{transform:scale(.95);}
   .scroll-cue{
     position:absolute;bottom:2.2rem;left:50%;transform:translateX(-50%);
     font-size:.65rem;letter-spacing:.25em;text-transform:uppercase;
@@ -335,6 +352,11 @@
   <a class="meet-btn" href="PASTE_YOUR_GOOGLE_MEET_LINK_HERE" target="_blank" rel="noopener">Join the Google Meet →</a>
   <p class="details">Sunday · 9.13.26 · 3:00 PM Eastern</p>
   <p class="hero-name" id="heroName"></p>
+  <nav class="hero-nav">
+    <a class="hero-nav-item" href="#album">Photos</a>
+    <a class="hero-nav-item" href="#recipes">Recipe Box</a>
+    <a class="hero-nav-item" href="#gameTeaser">The Game</a>
+  </nav>
   <div class="scroll-cue"><span></span>scroll down</div>
 </section>
 
