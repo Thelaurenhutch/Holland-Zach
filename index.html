@@ -172,6 +172,8 @@
     font-family:'Jost';font-size:.72rem;letter-spacing:.06em;
     color:var(--navy);padding:.2rem;
   }
+  .icon-btn.danger{color:#A5443F;}
+  .icon-btn[hidden]{display:none;}
   .uploader{
     display:flex;flex-direction:column;align-items:center;gap:.7rem;
     margin:1.6rem 0 .4rem;
@@ -298,6 +300,7 @@
       <span class="by" id="slideBy"></span>
       <span class="right">
         <span id="slideCount"></span>
+        <button class="icon-btn danger" id="deleteBtn" hidden>Remove</button>
         <button class="icon-btn" id="playBtn">Pause</button>
         <button class="icon-btn" id="fsBtn">Full screen</button>
       </span>
@@ -429,6 +432,7 @@ const uploadStatus = document.getElementById("uploadStatus");
 const playBtn    = document.getElementById("playBtn");
 const prevBtn    = document.getElementById("prevBtn");
 const nextBtn    = document.getElementById("nextBtn");
+const deleteBtn  = document.getElementById("deleteBtn");
 
 let photos = [];            // [{id, by, ts, thumb}] ordered oldest → newest
 let slideIdx = 0;
@@ -495,7 +499,7 @@ async function uploadFiles(files) {
       if (bmp.close) bmp.close();
       const ref = db.ref("photos").push();
       await db.ref(`photoFull/${ref.key}`).set(full);
-      await ref.set({ by: guestName, ts: firebase.database.ServerValue.TIMESTAMP, thumb });
+      await ref.set({ by: guestName, deviceId, ts: firebase.database.ServerValue.TIMESTAMP, thumb });
       done++;
     } catch (err) {
       console.error("upload failed", file.name, err);
@@ -511,7 +515,7 @@ async function uploadFiles(files) {
 /* Push keys sort chronologically, so plain child_added arrives oldest → newest. */
 db.ref("photos").on("child_added", snap => {
   const v = snap.val() || {};
-  photos.push({ id: snap.key, by: v.by || "A guest", ts: v.ts || 0, thumb: v.thumb || "" });
+  photos.push({ id: snap.key, by: v.by || "A guest", deviceId: v.deviceId || null, ts: v.ts || 0, thumb: v.thumb || "" });
   addThumb(photos.length - 1);
   if (photos.length === 1) { stageMsg.hidden = true; showSlide(0); }
   updateSlideChrome();
@@ -598,7 +602,25 @@ function updateSlideChrome() {
   slideCount.textContent = has ? `${slideIdx + 1} / ${photos.length}` : "";
   slideBy.textContent = has ? `Added by ${photos[slideIdx].by}` : "";
   playBtn.hidden = photos.length < 2;
+  deleteBtn.hidden = !(has && photos[slideIdx].deviceId === deviceId);
   markActiveThumb();
+}
+
+async function deleteCurrentPhoto() {
+  if (!photos.length || photos[slideIdx].deviceId !== deviceId) return;
+  if (!confirm("Remove this photo for everyone? This can't be undone.")) return;
+  const photo = photos[slideIdx];
+  deleteBtn.disabled = true;
+  try {
+    await Promise.all([
+      db.ref(`photos/${photo.id}`).remove(),
+      db.ref(`photoFull/${photo.id}`).remove()
+    ]);
+  } catch (err) {
+    console.error("delete failed", err);
+    alert("Couldn't remove that photo — check your connection and try again.");
+  }
+  deleteBtn.disabled = false;
 }
 
 function startAuto() {
@@ -616,6 +638,7 @@ playBtn.addEventListener("click", () => {
   playBtn.textContent = playing ? "Pause" : "Play";
   playing ? startAuto() : stopAuto();
 });
+deleteBtn.addEventListener("click", deleteCurrentPhoto);
 document.getElementById("fsBtn").addEventListener("click", () => {
   const el = document.getElementById("slideshow");
   if (document.fullscreenElement) document.exitFullscreen();

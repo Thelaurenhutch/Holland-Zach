@@ -71,7 +71,9 @@ Guests tap **+ Add photos** on the invite page and can pick several at once. Pho
 
 Everything lands in a slideshow at the top of the album section — it auto-advances every 5 seconds, and there are arrows, swipe, a pause button, and a **Full screen** button if you want to project it during the call. Tapping the big photo opens it larger. Thumbnails below jump to any photo.
 
-To remove a photo, go to Firebase console → Realtime Database and delete the matching entry under both `photos` and `photoFull`.
+A guest can remove a photo they added themselves — a **Remove** button appears next to the slideshow controls whenever the photo currently showing is one they uploaded (matched to their device, not their typed name, so it can't be spoofed by someone else using the same name). It's gone for everyone once removed.
+
+Nobody else can remove someone else's photo from the page itself. If you (Holland & Zach) need to take down a photo someone else posted, go to Firebase console → Realtime Database and delete the matching entry under both `photos` and `photoFull`.
 
 ## Testing before the day
 
