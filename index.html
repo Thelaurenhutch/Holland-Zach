@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Holland &amp; Zach — Wedding Shower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Parisienne&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --moss:#9C9645;
+    --navy:#3D4C63;
+    --espresso:#3A2A1E;
+    --rose:#DDA8AE;
+    --cream:#F2EADA;
+    --cream-deep:#E8DCC4;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--espresso);
+    font-family:'Jost',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,.serif{font-family:'Cormorant Garamond',serif;}
+  .script{font-family:'Parisienne',cursive;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:8vh 6vw 6vh;
+    position:relative;
+    background:
+      radial-gradient(circle at 50% 15%, rgba(157,150,69,.10), transparent 55%),
+      radial-gradient(circle at 85% 85%, rgba(221,168,174,.18), transparent 50%),
+      var(--cream);
+  }
+  .seal{
+    width:86px;height:86px;border-radius:50%;
+    border:1.5px solid var(--espresso);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Cormorant Garamond',serif;
+    font-size:1.6rem;font-weight:600;
+    letter-spacing:.05em;
+    margin-bottom:1.6rem;
+    background:var(--cream-deep);
+  }
+  .eyebrow{
+    letter-spacing:.28em;text-transform:uppercase;
+    font-size:.68rem;color:var(--navy);margin-bottom:.9rem;
+  }
+  .hero h1{
+    font-size:clamp(2.6rem,10vw,4.4rem);
+    font-weight:500;margin:0;line-height:1.05;
+  }
+  .hero .amp{font-family:'Parisienne',cursive;color:var(--rose);font-size:1.1em;padding:0 .1em;}
+  .hero .sub{
+    margin-top:1rem;font-size:1rem;color:var(--espresso);opacity:.75;
+  }
+  .meet-btn{
+    margin-top:2.4rem;
+    display:inline-flex;align-items:center;gap:.5rem;
+    background:var(--navy);color:var(--cream);
+    text-decoration:none;
+    padding:.95rem 1.8rem;border-radius:999px;
+    font-size:.85rem;letter-spacing:.05em;
+    box-shadow:0 8px 20px rgba(61,76,99,.25);
+    transition:transform .2s ease;
+  }
+  .meet-btn:active{transform:scale(.97);}
+  .details{
+    margin-top:1.4rem;font-size:.85rem;color:var(--espresso);opacity:.65;
+  }
+  .hero-name{
+    margin-top:2rem;font-size:.78rem;opacity:.6;
+  }
+  .hero-name button{
+    background:none;border:none;border-bottom:1px solid rgba(58,42,30,.35);
+    font-family:'Jost';font-size:.78rem;color:var(--espresso);
+    padding:0 0 1px;cursor:pointer;
+  }
+  .scroll-cue{
+    position:absolute;bottom:2.2rem;left:50%;transform:translateX(-50%);
+    font-size:.65rem;letter-spacing:.25em;text-transform:uppercase;
+    color:var(--espresso);opacity:.5;
+    display:flex;flex-direction:column;align-items:center;gap:.4rem;
+  }
+  .scroll-cue span{
+    width:1px;height:26px;background:var(--espresso);opacity:.4;
+    animation:pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:.15}50%{opacity:.6}}
+
+  /* ---------- SHARED SECTION CHROME ---------- */
+  section.band{
+    padding:8vh 6vw 9vh;
+    display:flex;flex-direction:column;align-items:center;
+    border-top:1px solid rgba(58,42,30,.1);
+  }
+  section.band h2{font-size:clamp(1.8rem,6vw,2.4rem);margin:.2rem 0 .6rem;text-align:center;}
+  .band-sub{
+    margin:0 0 2rem;font-size:.88rem;opacity:.65;text-align:center;max-width:400px;
+  }
+
+  /* ---------- ALBUM ---------- */
+  .album{background:var(--cream);}
+  .slideshow{
+    width:100%;max-width:680px;
+    background:var(--cream-deep);
+    border-radius:22px;
+    padding:1rem;
+    box-shadow:0 14px 34px rgba(58,42,30,.08);
+    position:relative;
+  }
+  .stage{
+    position:relative;
+    width:100%;
+    aspect-ratio:4/3;
+    max-height:60vh;
+    border-radius:14px;
+    overflow:hidden;
+    background:rgba(58,42,30,.06);
+  }
+  .layer{
+    position:absolute;inset:0;
+    background-repeat:no-repeat;
+    background-position:center;
+    background-size:contain;
+    opacity:0;
+    transition:opacity .7s ease;
+  }
+  .layer.on{opacity:1;}
+  .stage-msg{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;padding:2rem;
+    font-size:.85rem;opacity:.55;line-height:1.5;
+  }
+  .stage-msg[hidden]{display:none;}
+  .nav{
+    position:absolute;top:50%;transform:translateY(-50%);
+    width:38px;height:38px;border-radius:50%;
+    border:none;cursor:pointer;
+    background:rgba(242,234,218,.85);
+    color:var(--espresso);
+    font-size:1.4rem;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(58,42,30,.16);
+  }
+  .nav.prev{left:1.6rem;}
+  .nav.next{right:1.6rem;}
+  .nav[hidden]{display:none;}
+  .slide-meta{
+    display:flex;align-items:center;justify-content:space-between;gap:.8rem;
+    padding:.8rem .4rem .2rem;
+    font-size:.75rem;opacity:.7;
+  }
+  .slide-meta .by{font-style:italic;font-family:'Cormorant Garamond',serif;font-size:.95rem;opacity:.9;}
+  .slide-meta .right{display:flex;align-items:center;gap:.7rem;flex-shrink:0;}
+  .icon-btn{
+    background:none;border:none;cursor:pointer;
+    font-family:'Jost';font-size:.72rem;letter-spacing:.06em;
+    color:var(--navy);padding:.2rem;
+  }
+  .uploader{
+    display:flex;flex-direction:column;align-items:center;gap:.7rem;
+    margin:1.6rem 0 .4rem;
+  }
+  .upload-btn{
+    display:inline-flex;align-items:center;gap:.5rem;cursor:pointer;
+    background:var(--moss);color:#fff;
+    padding:.85rem 1.6rem;border-radius:999px;
+    font-size:.82rem;letter-spacing:.05em;
+    box-shadow:0 8px 18px rgba(157,150,69,.28);
+  }
+  .upload-btn:active{transform:scale(.97);}
+  .upload-status{font-size:.75rem;opacity:.7;min-height:1.1em;text-align:center;}
+  .thumbs{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));
+    gap:.5rem;width:100%;max-width:680px;margin-top:1.4rem;
+  }
+  .thumb{
+    aspect-ratio:1;border-radius:10px;cursor:pointer;border:none;padding:0;
+    background-size:cover;background-position:center;
+    box-shadow:0 4px 10px rgba(58,42,30,.1);
+    transition:transform .15s ease;
+  }
+  .thumb.active{outline:2px solid var(--moss);outline-offset:2px;}
+  .thumb:active{transform:scale(.95);}
+
+  /* fullscreen slideshow */
+  .slideshow:fullscreen{
+    max-width:none;width:100%;height:100%;
+    border-radius:0;padding:2vh 2vw;
+    background:var(--espresso);
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  .slideshow:fullscreen .stage{
+    flex:1;aspect-ratio:auto;max-height:none;background:transparent;
+  }
+  .slideshow:fullscreen .slide-meta{color:var(--cream);opacity:.85;}
+  .slideshow:fullscreen .icon-btn{color:var(--rose);}
+
+  /* ---------- GAME TEASER ---------- */
+  .game-teaser{background:var(--cream-deep);}
+  .game-teaser .script{font-size:1.6rem;color:var(--moss);display:block;margin-bottom:.6rem;}
+
+  /* ---------- NAME MODAL ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(58,42,30,.45);
+    display:flex;align-items:center;justify-content:center;
+    padding:6vw;
+  }
+  .modal[hidden]{display:none;}
+  .modal-box{
+    background:var(--cream);border-radius:20px;
+    padding:2rem 1.6rem;width:100%;max-width:360px;text-align:center;
+    box-shadow:0 20px 50px rgba(58,42,30,.3);
+  }
+  .modal-box h3{
+    font-family:'Cormorant Garamond',serif;font-weight:500;
+    font-size:1.5rem;margin:0 0 .4rem;
+  }
+  .modal-box p{font-size:.8rem;opacity:.65;margin:0 0 1.4rem;}
+  .modal-box input{
+    width:100%;padding:.85rem 1rem;border-radius:12px;
+    border:1px solid rgba(58,42,30,.2);background:#fff;
+    font-family:'Jost';font-size:1rem;color:var(--espresso);
+    text-align:center;
+  }
+  .modal-box input:focus{outline:2px solid var(--moss);outline-offset:1px;}
+  .modal-box .err{color:#A5443F;font-size:.72rem;margin:.6rem 0 0;min-height:1em;}
+  .modal-box button{
+    margin-top:1.2rem;width:100%;
+    background:var(--espresso);color:var(--cream);
+    border:none;border-radius:999px;padding:.9rem;
+    font-family:'Jost';font-size:.85rem;letter-spacing:.05em;cursor:pointer;
+  }
+
+  /* ---------- LIGHTBOX ---------- */
+  .lightbox{
+    position:fixed;inset:0;z-index:60;
+    background:rgba(58,42,30,.92);
+    display:flex;align-items:center;justify-content:center;
+    padding:4vw;
+  }
+  .lightbox[hidden]{display:none;}
+  .lightbox img{max-width:100%;max-height:82vh;border-radius:8px;}
+  .lightbox .lb-by{
+    position:absolute;bottom:5vh;left:0;right:0;text-align:center;
+    color:var(--cream);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1rem;
+  }
+  .lightbox .lb-close{
+    position:absolute;top:3vh;right:5vw;
+    background:none;border:none;color:var(--cream);
+    font-size:2rem;line-height:1;cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="seal">H&amp;Z</div>
+  <div class="eyebrow">Wedding Shower</div>
+  <h1>Holland <span class="amp">&amp;</span> Zach</h1>
+  <p class="sub">Please join us — from wherever you are</p>
+  <a class="meet-btn" href="PASTE_YOUR_GOOGLE_MEET_LINK_HERE" target="_blank" rel="noopener">Join the Google Meet →</a>
+  <p class="details">Sunday · 9.13.26 · 3:00 PM Eastern</p>
+  <p class="hero-name" id="heroName"></p>
+  <div class="scroll-cue"><span></span>scroll down</div>
+</section>
+
+<section class="band album" id="album">
+  <div class="eyebrow">Guest Album</div>
+  <h2>Photos of the Happy Couple</h2>
+  <p class="band-sub">Add a favorite memory — every photo joins the slideshow for everyone to see.</p>
+
+  <div class="slideshow" id="slideshow">
+    <div class="stage" id="stage">
+      <div class="layer" id="layerA"></div>
+      <div class="layer" id="layerB"></div>
+      <div class="stage-msg" id="stageMsg">No photos yet — be the first to add one.</div>
+      <button class="nav prev" id="prevBtn" hidden aria-label="Previous photo">‹</button>
+      <button class="nav next" id="nextBtn" hidden aria-label="Next photo">›</button>
+    </div>
+    <div class="slide-meta">
+      <span class="by" id="slideBy"></span>
+      <span class="right">
+        <span id="slideCount"></span>
+        <button class="icon-btn" id="playBtn">Pause</button>
+        <button class="icon-btn" id="fsBtn">Full screen</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="uploader">
+    <label class="upload-btn">
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      + Add photos
+    </label>
+    <span class="upload-status" id="uploadStatus"></span>
+  </div>
+
+  <div class="thumbs" id="thumbs"></div>
+</section>
+
+<section class="band game-teaser" id="gameTeaser">
+  <span class="script">And a little game…</span>
+  <div class="eyebrow">More Likely To</div>
+  <h2>Play Along Live</h2>
+  <p class="band-sub">During the shower, everyone answers together on their own phone, one question at a time — then we see how everyone voted.</p>
+  <a class="meet-btn" href="game.html">Open the game →</a>
+</section>
+
+<div class="modal" id="nameModal" hidden>
+  <div class="modal-box">
+    <h3>What's your name?</h3>
+    <p>So Holland &amp; Zach can see who voted for what.</p>
+    <input type="text" id="nameInput" placeholder="e.g. Aunt Carol" autocomplete="name" maxlength="28">
+    <p class="err" id="nameErr"></p>
+    <button id="nameSave">That's me</button>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lb-close" id="lbClose" aria-label="Close">×</button>
+  <img id="lbImg" alt="">
+  <div class="lb-by" id="lbBy"></div>
+</div>
+
+<script>
+/* firebaseConfig comes from firebase-config.js, loaded above */
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+/* =========================================== */
+
+/* ---------- identity ---------- */
+let deviceId = localStorage.getItem("hz_device_id");
+if (!deviceId) {
+  deviceId = "d" + Math.random().toString(36).slice(2, 11);
+  localStorage.setItem("hz_device_id", deviceId);
+}
+let guestName = localStorage.getItem("hz_name") || "";
+
+const nameModal = document.getElementById("nameModal");
+const nameInput = document.getElementById("nameInput");
+const nameErr   = document.getElementById("nameErr");
+const heroName  = document.getElementById("heroName");
+let pendingName = null;
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function renderHeroName() {
+  heroName.innerHTML = guestName
+    ? `Playing as <strong>${esc(guestName)}</strong> · <button id="editName">not you?</button>`
+    : "";
+  const edit = document.getElementById("editName");
+  if (edit) edit.addEventListener("click", () => askName(null));
+}
+
+/* Resolves once a name exists. `after` runs when the name is confirmed. */
+function askName(after) {
+  if (guestName && after) { after(); return; }
+  pendingName = after || null;
+  nameInput.value = guestName;
+  nameErr.textContent = "";
+  nameModal.hidden = false;
+  setTimeout(() => nameInput.focus(), 50);
+}
+
+function saveName() {
+  const v = nameInput.value.trim().replace(/\s+/g, " ");
+  if (v.length < 2) { nameErr.textContent = "A first name is plenty — just need something."; return; }
+  const changed = v !== guestName;
+  guestName = v;
+  localStorage.setItem("hz_name", guestName);
+  nameModal.hidden = true;
+  renderHeroName();
+  if (changed) renameMyVotes();
+  const cb = pendingName; pendingName = null;
+  if (cb) cb();
+}
+
+/* Keep already-cast votes labelled with the current name (the game lives on game.html). */
+function renameMyVotes() {
+  db.ref("votes").once("value", snap => {
+    snap.forEach(qSnap => {
+      if (qSnap.child(deviceId).exists()) qSnap.ref.child(deviceId).child("name").set(guestName);
+    });
+  });
+}
+
+document.getElementById("nameSave").addEventListener("click", saveName);
+nameInput.addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+renderHeroName();
+
+/* ================================================================
+   PHOTO ALBUM
+   Photos live in two places so the page never downloads more than
+   it shows: `photos/{id}` holds a tiny thumbnail + who sent it,
+   `photoFull/{id}` holds the big version, fetched one slide at a time.
+   ================================================================ */
+const MAX_FILE   = 30 * 1024 * 1024;  // reject absurd files before decoding
+const THUMB_DIM  = 480;
+const FULL_DIM   = 1500;
+const FULL_BUDGET = 700000;           // ~520KB of JPEG once base64-decoded
+
+const stage      = document.getElementById("stage");
+const layers     = [document.getElementById("layerA"), document.getElementById("layerB")];
+const stageMsg   = document.getElementById("stageMsg");
+const slideBy    = document.getElementById("slideBy");
+const slideCount = document.getElementById("slideCount");
+const thumbsEl   = document.getElementById("thumbs");
+const uploadStatus = document.getElementById("uploadStatus");
+const playBtn    = document.getElementById("playBtn");
+const prevBtn    = document.getElementById("prevBtn");
+const nextBtn    = document.getElementById("nextBtn");
+
+let photos = [];            // [{id, by, ts, thumb}] ordered oldest → newest
+let slideIdx = 0;
+let frontLayer = 0;
+let playing = true;
+let slideTimer = null;
+const fullCache = new Map();
+const SLIDE_MS = 5000;
+
+async function loadBitmap(file) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) {}
+    try { return await createImageBitmap(file); } catch (e) {}
+  }
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload  = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode failed")); };
+    img.src = url;
+  });
+}
+
+function encodeJpeg(bmp, maxDim, quality) {
+  const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bmp, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
+/* Step quality down until the payload fits comfortably in the database. */
+function encodeWithinBudget(bmp) {
+  const attempts = [[FULL_DIM, .74], [FULL_DIM, .62], [1200, .6], [900, .55], [700, .5]];
+  let out = "";
+  for (const [dim, q] of attempts) {
+    out = encodeJpeg(bmp, dim, q);
+    if (out.length <= FULL_BUDGET) return out;
+  }
+  return out;
+}
+
+document.getElementById("fileInput").addEventListener("change", e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";
+  if (!files.length) return;
+  askName(() => uploadFiles(files));
+});
+
+async function uploadFiles(files) {
+  let done = 0, failed = 0;
+  for (const file of files) {
+    uploadStatus.textContent = `Adding photo ${done + failed + 1} of ${files.length}…`;
+    try {
+      if (!file.type.startsWith("image/")) throw new Error("not an image");
+      if (file.size > MAX_FILE) throw new Error("too large");
+      const bmp = await loadBitmap(file);
+      const thumb = encodeJpeg(bmp, THUMB_DIM, .62);
+      const full  = encodeWithinBudget(bmp);
+      if (bmp.close) bmp.close();
+      const ref = db.ref("photos").push();
+      await db.ref(`photoFull/${ref.key}`).set(full);
+      await ref.set({ by: guestName, ts: firebase.database.ServerValue.TIMESTAMP, thumb });
+      done++;
+    } catch (err) {
+      console.error("upload failed", file.name, err);
+      failed++;
+    }
+  }
+  uploadStatus.textContent = failed
+    ? `Added ${done}. ${failed} couldn't be added — try a different photo.`
+    : `Thank you! Added ${done} photo${done === 1 ? "" : "s"}.`;
+  setTimeout(() => { uploadStatus.textContent = ""; }, 6000);
+}
+
+/* Push keys sort chronologically, so plain child_added arrives oldest → newest. */
+db.ref("photos").on("child_added", snap => {
+  const v = snap.val() || {};
+  photos.push({ id: snap.key, by: v.by || "A guest", ts: v.ts || 0, thumb: v.thumb || "" });
+  addThumb(photos.length - 1);
+  if (photos.length === 1) { stageMsg.hidden = true; showSlide(0); }
+  updateSlideChrome();
+  if (!slideTimer) startAuto();
+});
+
+db.ref("photos").on("child_removed", snap => {
+  const i = photos.findIndex(p => p.id === snap.key);
+  if (i === -1) return;
+  photos.splice(i, 1);
+  fullCache.delete(snap.key);
+  rebuildThumbs();
+  if (!photos.length) {
+    stopAuto();
+    stageMsg.hidden = false;
+    layers.forEach(l => l.classList.remove("on"));
+  } else {
+    showSlide(Math.min(slideIdx, photos.length - 1));
+  }
+  updateSlideChrome();
+});
+
+function addThumb(i) {
+  const btn = document.createElement("button");
+  btn.className = "thumb";
+  btn.style.backgroundImage = `url("${photos[i].thumb}")`;
+  btn.title = `Added by ${photos[i].by}`;
+  btn.addEventListener("click", () => {
+    const at = photos.findIndex(p => p.id === btn.dataset.id);
+    showSlide(at === -1 ? i : at);
+    restartAuto();
+    stage.scrollIntoView({ block: "center" });
+  });
+  btn.dataset.id = photos[i].id;
+  thumbsEl.appendChild(btn);
+  markActiveThumb();
+}
+
+function rebuildThumbs() {
+  thumbsEl.innerHTML = "";
+  photos.forEach((_, i) => addThumb(i));
+}
+
+function markActiveThumb() {
+  Array.from(thumbsEl.children).forEach((el, i) =>
+    el.classList.toggle("active", i === slideIdx));
+}
+
+async function getFull(id) {
+  if (fullCache.has(id)) return fullCache.get(id);
+  const snap = await db.ref(`photoFull/${id}`).once("value");
+  const url = snap.val();
+  if (url) {
+    if (fullCache.size > 24) fullCache.delete(fullCache.keys().next().value);
+    fullCache.set(id, url);
+  }
+  return url;
+}
+
+async function showSlide(i) {
+  if (!photos.length) return;
+  slideIdx = (i + photos.length) % photos.length;
+  const photo = photos[slideIdx];
+  updateSlideChrome();
+
+  // Thumbnail first so something appears instantly, then swap in the big one.
+  const back = layers[1 - frontLayer];
+  back.style.backgroundImage = `url("${photo.thumb}")`;
+  layers[frontLayer].classList.remove("on");
+  back.classList.add("on");
+  frontLayer = 1 - frontLayer;
+
+  const full = await getFull(photo.id);
+  if (full && photos[slideIdx] && photos[slideIdx].id === photo.id) {
+    back.style.backgroundImage = `url("${full}")`;
+  }
+  if (photos.length > 1) getFull(photos[(slideIdx + 1) % photos.length].id); // prefetch
+}
+
+function updateSlideChrome() {
+  const has = photos.length > 0;
+  stageMsg.hidden = has;
+  prevBtn.hidden = nextBtn.hidden = photos.length < 2;
+  slideCount.textContent = has ? `${slideIdx + 1} / ${photos.length}` : "";
+  slideBy.textContent = has ? `Added by ${photos[slideIdx].by}` : "";
+  playBtn.hidden = photos.length < 2;
+  markActiveThumb();
+}
+
+function startAuto() {
+  stopAuto();
+  if (!playing || photos.length < 2) return;
+  slideTimer = setInterval(() => showSlide(slideIdx + 1), SLIDE_MS);
+}
+function stopAuto() { if (slideTimer) { clearInterval(slideTimer); slideTimer = null; } }
+function restartAuto() { startAuto(); }
+
+prevBtn.addEventListener("click", () => { showSlide(slideIdx - 1); restartAuto(); });
+nextBtn.addEventListener("click", () => { showSlide(slideIdx + 1); restartAuto(); });
+playBtn.addEventListener("click", () => {
+  playing = !playing;
+  playBtn.textContent = playing ? "Pause" : "Play";
+  playing ? startAuto() : stopAuto();
+});
+document.getElementById("fsBtn").addEventListener("click", () => {
+  const el = document.getElementById("slideshow");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen();
+});
+
+/* Swipe through the slideshow on touch devices. */
+let touchX = null;
+stage.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+stage.addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) < 40) return;
+  showSlide(slideIdx + (dx < 0 ? 1 : -1));
+  restartAuto();
+});
+
+/* Tap the big image for a full-resolution look. */
+const lightbox = document.getElementById("lightbox");
+stage.addEventListener("click", async e => {
+  if (e.target.closest(".nav") || !photos.length) return;
+  const photo = photos[slideIdx];
+  document.getElementById("lbImg").src = (await getFull(photo.id)) || photo.thumb;
+  document.getElementById("lbBy").textContent = `Added by ${photo.by}`;
+  lightbox.hidden = false;
+});
+document.getElementById("lbClose").addEventListener("click", () => { lightbox.hidden = true; });
+lightbox.addEventListener("click", e => { if (e.target === lightbox) lightbox.hidden = true; });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") lightbox.hidden = true;
+  if (!photos.length || !lightbox.hidden || !nameModal.hidden) return;
+  if (e.key === "ArrowLeft")  { showSlide(slideIdx - 1); restartAuto(); }
+  if (e.key === "ArrowRight") { showSlide(slideIdx + 1); restartAuto(); }
+});
+</script>
+</body>
+</html>

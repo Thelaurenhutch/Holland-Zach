@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Results — Holland &amp; Zach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Parisienne&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --moss:#9C9645; --navy:#3D4C63; --espresso:#3A2A1E;
+    --rose:#DDA8AE; --cream:#F2EADA; --cream-deep:#E8DCC4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:var(--cream);color:var(--espresso);
+    font-family:'Jost',sans-serif;padding:4vh 5vw 8vh;
+  }
+  header{text-align:center;margin-bottom:1.6rem;}
+  .eyebrow{letter-spacing:.3em;text-transform:uppercase;font-size:.7rem;color:var(--navy);margin-bottom:.6rem;}
+  h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.2rem,5vw,3.2rem);margin:0;font-weight:500;}
+  h1 .amp{font-family:'Parisienne',cursive;color:var(--rose);padding:0 .15em;}
+
+  /* ---------- HOST CONTROLS ---------- */
+  .controls{
+    max-width:900px;margin:0 auto 2.4rem;
+    background:var(--espresso);border-radius:18px;
+    padding:1rem 1.2rem;
+    display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;
+    box-shadow:0 12px 28px rgba(58,42,30,.2);
+  }
+  .controls .status{
+    color:var(--cream);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+    opacity:.75;margin-right:auto;
+  }
+  .controls button{
+    border:none;cursor:pointer;border-radius:999px;
+    font-family:'Jost';font-size:.8rem;letter-spacing:.04em;
+    padding:.65rem 1.15rem;
+    background:rgba(242,234,218,.14);color:var(--cream);
+    transition:transform .12s ease,opacity .2s ease;
+  }
+  .controls button:hover{background:rgba(242,234,218,.24);}
+  .controls button:active{transform:scale(.97);}
+  .controls button.primary{background:var(--moss);color:#fff;font-weight:500;}
+  .controls button.reveal{background:var(--rose);color:var(--espresso);font-weight:500;}
+  .controls button.danger{background:none;color:var(--rose);opacity:.7;font-size:.72rem;}
+  .controls button:disabled{opacity:.3;cursor:default;}
+
+  /* ---------- CURRENT QUESTION ---------- */
+  .now{
+    max-width:900px;margin:0 auto 2.6rem;
+    background:var(--cream-deep);border-radius:22px;
+    padding:2.4rem 2rem;text-align:center;
+    box-shadow:0 14px 34px rgba(58,42,30,.09);
+  }
+  .now .tag{font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--navy);opacity:.8;}
+  .now .qtext{
+    font-family:'Cormorant Garamond',serif;font-style:italic;
+    font-size:clamp(1.6rem,4vw,2.6rem);margin:.7rem 0 1.6rem;line-height:1.25;
+  }
+  .now .waiting{font-size:1rem;opacity:.6;}
+  .now .script{font-family:'Parisienne',cursive;font-size:2.6rem;color:var(--moss);display:block;margin-bottom:.6rem;}
+  .tally-in{
+    display:inline-flex;align-items:baseline;gap:.4rem;
+    font-family:'Cormorant Garamond',serif;font-size:2rem;
+  }
+  .tally-in small{font-family:'Jost';font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;opacity:.6;}
+  .dots{display:flex;justify-content:center;gap:.35rem;flex-wrap:wrap;margin-top:1rem;max-width:420px;margin-left:auto;margin-right:auto;}
+  .dots i{width:9px;height:9px;border-radius:50%;background:rgba(58,42,30,.16);}
+  .dots i.in{background:var(--moss);}
+
+  .track{display:flex;height:22px;border-radius:999px;overflow:hidden;background:#00000012;}
+  .fill-h{background:var(--rose);transition:width .7s ease;}
+  .fill-z{background:var(--navy);transition:width .7s ease;}
+  .now .track{height:34px;}
+  .labels{display:flex;justify-content:space-between;font-size:.85rem;margin-top:.5rem;}
+  .now .labels{font-size:1rem;}
+  .labels .z{color:var(--navy);}
+  .count{opacity:.55;font-size:.75rem;margin-left:.4rem;}
+
+  .voter-cols{display:flex;gap:1.2rem;margin-top:1.4rem;text-align:left;}
+  .voter-col{flex:1;min-width:0;}
+  .voter-col h4{
+    margin:0 0 .5rem;font-weight:500;
+    font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;opacity:.6;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;}
+  .chip{font-size:.78rem;padding:.26rem .62rem;border-radius:999px;background:rgba(58,42,30,.07);}
+  .chip.h{background:rgba(221,168,174,.5);}
+  .chip.z{background:rgba(61,76,99,.16);}
+  .chips .none{font-size:.78rem;opacity:.4;font-style:italic;}
+
+  /* ---------- ALL QUESTIONS ---------- */
+  .section-label{
+    max-width:900px;margin:0 auto 1rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--navy);
+  }
+  .section-label button{
+    background:none;border:1px solid rgba(61,76,99,.3);border-radius:999px;
+    font-family:'Jost';font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--navy);padding:.4rem .9rem;cursor:pointer;
+  }
+  .grid{max-width:900px;margin:0 auto;display:grid;gap:1.2rem;}
+  .qcard{
+    background:var(--cream-deep);border-radius:18px;padding:1.4rem 1.8rem;
+    box-shadow:0 10px 24px rgba(58,42,30,.06);
+    transition:box-shadow .2s ease;
+  }
+  .qcard.live{box-shadow:0 0 0 2px var(--moss),0 10px 24px rgba(58,42,30,.1);}
+  .qcard .qhead{display:flex;align-items:baseline;gap:.6rem;margin-bottom:.9rem;}
+  .qcard .num{
+    font-size:.68rem;letter-spacing:.1em;opacity:.45;flex-shrink:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .qtext{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.25rem;margin:0;}
+  .locked{
+    display:flex;align-items:center;justify-content:center;
+    height:22px;border-radius:999px;background:rgba(58,42,30,.06);
+    font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;opacity:.45;
+  }
+  .qcard .voter-cols{margin-top:1rem;}
+  .qcard .chip{font-size:.72rem;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Live Results</div>
+  <h1>Holland <span class="amp">&amp;</span> Zach</h1>
+</header>
+
+<div class="controls">
+  <span class="status" id="status">Connecting…</span>
+  <button id="startBtn" class="primary">Start the game</button>
+  <button id="prevBtn">← Back</button>
+  <button id="revealBtn" class="reveal">Reveal answers</button>
+  <button id="nextBtn" class="primary">Next question →</button>
+  <button id="resetBtn" class="danger">Reset everything</button>
+</div>
+
+<div class="now" id="now"></div>
+
+<div class="section-label">
+  <span>Every question</span>
+  <button id="unmaskBtn">Show unrevealed</button>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+/* firebaseConfig comes from firebase-config.js, loaded above */
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+/* ================================================================ */
+
+const questions = [
+  "is more likely to cry during the ceremony",
+  "is more likely to forget the anniversary someday",
+  "is more likely to be late to their own wedding",
+  "is more likely to do the cooking on a random Tuesday",
+  "is more likely to control the thermostat",
+  "is more likely to plan a spontaneous trip",
+  "is more likely to cry during a sad movie",
+  "is more likely to fall asleep first on movie night",
+  "is more likely to win an argument, even when wrong",
+  "is more likely to hog the covers",
+  "is more likely to kill a houseplant",
+  "is more likely to overshare with strangers",
+  "is more likely to lose their phone at home",
+  "is more likely to cry at the reception speeches",
+  "is more likely to still be dancing at the end of the night"
+];
+
+const nowEl  = document.getElementById("now");
+const gridEl = document.getElementById("grid");
+const statusEl = document.getElementById("status");
+const startBtn  = document.getElementById("startBtn");
+const prevBtn   = document.getElementById("prevBtn");
+const nextBtn   = document.getElementById("nextBtn");
+const revealBtn = document.getElementById("revealBtn");
+
+let current = null;       // null = lobby, 0..n-1 = live, >= n = finished
+let reveals = {};
+let allVotes = {};        // { q0: {deviceId:{name,choice}}, ... }
+let unmasked = false;     // host-only override to peek at unrevealed questions
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+db.ref("game").on("value", snap => {
+  const v = snap.val() || {};
+  current = (typeof v.current === "number") ? v.current : null;
+  reveals = v.reveals || {};
+  renderAll();
+});
+
+db.ref("votes").on("value", snap => {
+  allVotes = snap.val() || {};
+  renderAll();
+});
+
+/* ---------- vote maths ---------- */
+function votersFor(i) {
+  const raw = allVotes["q" + i] || {};
+  const list = Object.entries(raw).map(([id, v]) => ({
+    id, name: (v && v.name) || "A guest", choice: v && v.choice
+  }));
+  const h = list.filter(v => v.choice === "holland").sort(byName);
+  const z = list.filter(v => v.choice === "zach").sort(byName);
+  const total = h.length + z.length;
+  return {
+    h, z, total,
+    pctH: total ? Math.round((h.length / total) * 100) : 50,
+    pctZ: total ? 100 - Math.round((h.length / total) * 100) : 50
+  };
+}
+function byName(a, b) { return a.name.localeCompare(b.name); }
+
+function chipsHtml(list, side) {
+  if (!list.length) return `<span class="none">no votes</span>`;
+  return list.map(v => `<span class="chip ${side}">${esc(v.name)}</span>`).join("");
+}
+
+function barHtml(t) {
+  return `
+    <div class="track">
+      <div class="fill-h" style="width:${t.pctH}%"></div>
+      <div class="fill-z" style="width:${t.pctZ}%"></div>
+    </div>
+    <div class="labels">
+      <span class="h">Holland ${t.pctH}%<span class="count">(${t.h.length})</span></span>
+      <span class="z">Zach ${t.pctZ}%<span class="count">(${t.z.length})</span></span>
+    </div>`;
+}
+
+function votersHtml(t) {
+  return `
+    <div class="voter-cols">
+      <div class="voter-col"><h4>Voted Holland</h4><div class="chips">${chipsHtml(t.h, "h")}</div></div>
+      <div class="voter-col"><h4>Voted Zach</h4><div class="chips">${chipsHtml(t.z, "z")}</div></div>
+    </div>`;
+}
+
+/* ---------- render ---------- */
+function renderAll() {
+  renderControls();
+  renderNow();
+  renderGrid();
+}
+
+function renderControls() {
+  const live = typeof current === "number" && current >= 0 && current < questions.length;
+  const finished = typeof current === "number" && current >= questions.length;
+
+  statusEl.textContent =
+    live ? `Question ${current + 1} of ${questions.length}${reveals[current] ? " · revealed" : " · voting open"}`
+    : finished ? "Game finished" : "Lobby — nobody is voting yet";
+
+  startBtn.hidden  = live;
+  startBtn.textContent = finished ? "Run it again" : "Start the game";
+  prevBtn.disabled = !live || current === 0;
+  prevBtn.hidden   = !live;
+  revealBtn.hidden = !live;
+  revealBtn.textContent = reveals[current] ? "Hide answers" : "Reveal answers";
+  nextBtn.hidden   = !live;
+  nextBtn.textContent = current === questions.length - 1 ? "Finish →" : "Next question →";
+}
+
+function renderNow() {
+  if (typeof current !== "number") {
+    nowEl.innerHTML = `
+      <div class="tag">Waiting to begin</div>
+      <p class="qtext">Guests are gathering.</p>
+      <p class="waiting">Hit <strong>Start the game</strong> when everyone's on the call — the first
+      question appears on every guest's phone at the same time.</p>`;
+    return;
+  }
+  if (current >= questions.length) {
+    nowEl.innerHTML = `
+      <span class="script">That's a wrap!</span>
+      <p class="waiting">Every question is revealed below — scroll through and relive it.</p>`;
+    return;
+  }
+
+  const t = votersFor(current);
+  const revealed = !!reveals[current];
+
+  nowEl.innerHTML = `
+    <div class="tag">Question ${current + 1} of ${questions.length}</div>
+    <p class="qtext">Who ${esc(questions[current])}?</p>
+    ${revealed ? barHtml(t) + votersHtml(t) : `
+      <div class="tally-in">${t.total}<small>vote${t.total === 1 ? "" : "s"} in</small></div>
+      <div class="dots">${
+        Array.from({ length: Math.max(t.total, 12) }, (_, i) =>
+          `<i class="${i < t.total ? "in" : ""}"></i>`).join("")
+      }</div>`}
+  `;
+}
+
+function renderGrid() {
+  gridEl.innerHTML = questions.map((text, i) => {
+    const t = votersFor(i);
+    const show = !!reveals[i] || unmasked;
+    return `
+      <div class="qcard${i === current ? " live" : ""}">
+        <div class="qhead">
+          <span class="num">${String(i + 1).padStart(2, "0")}</span>
+          <p class="qtext">Who ${esc(text)}?</p>
+        </div>
+        ${show ? barHtml(t) + votersHtml(t)
+               : `<div class="locked">${t.total} vote${t.total === 1 ? "" : "s"} in · not revealed</div>`}
+      </div>`;
+  }).join("");
+}
+
+/* ---------- host actions ---------- */
+startBtn.addEventListener("click", () => {
+  const finished = typeof current === "number" && current >= questions.length;
+  if (finished && confirm("Clear the old votes and start fresh? Cancel keeps the votes you already have.")) {
+    db.ref("votes").remove();
+  }
+  db.ref("game").set({ current: 0 });   // replacing the node clears old reveals
+});
+prevBtn.addEventListener("click", () => {
+  if (typeof current === "number" && current > 0) db.ref("game/current").set(current - 1);
+});
+nextBtn.addEventListener("click", () => {
+  if (typeof current !== "number") return;
+  db.ref("game/current").set(current + 1);
+});
+revealBtn.addEventListener("click", () => {
+  if (typeof current !== "number" || current >= questions.length) return;
+  db.ref(`game/reveals/${current}`).set(reveals[current] ? null : true);
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (!confirm("Clear every vote and go back to the lobby? Photos are not affected.")) return;
+  if (!confirm("Really? This can't be undone.")) return;
+  db.ref("votes").remove();
+  db.ref("game").set({ current: null });
+});
+document.getElementById("unmaskBtn").addEventListener("click", e => {
+  unmasked = !unmasked;
+  e.target.textContent = unmasked ? "Hide unrevealed" : "Show unrevealed";
+  renderGrid();
+});
+
+/* Arrow keys and space to drive it without hunting for buttons mid-call. */
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "ArrowRight" && !nextBtn.hidden) { e.preventDefault(); nextBtn.click(); }
+  if (e.key === "ArrowLeft" && !prevBtn.hidden && !prevBtn.disabled) { e.preventDefault(); prevBtn.click(); }
+  if (e.key === " " && !revealBtn.hidden) { e.preventDefault(); revealBtn.click(); }
+});
+
+renderAll();
+</script>
+</body>
+</html>

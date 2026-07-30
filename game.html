@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>More Likely To — Holland &amp; Zach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Parisienne&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --moss:#9C9645;
+    --navy:#3D4C63;
+    --espresso:#3A2A1E;
+    --rose:#DDA8AE;
+    --cream:#F2EADA;
+    --cream-deep:#E8DCC4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream-deep);
+    color:var(--espresso);
+    font-family:'Jost',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .script{font-family:'Parisienne',cursive;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    position:relative;
+    padding:5vh 6vw 1vh;
+    text-align:center;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(157,150,69,.10), transparent 55%),
+      var(--cream-deep);
+  }
+  .back-link{
+    position:absolute;top:2.4vh;left:5vw;
+    font-size:.75rem;color:var(--espresso);opacity:.6;
+    text-decoration:none;letter-spacing:.03em;
+  }
+  .eyebrow{
+    letter-spacing:.28em;text-transform:uppercase;
+    font-size:.68rem;color:var(--navy);margin-bottom:.7rem;
+  }
+  h1{
+    font-family:'Cormorant Garamond',serif;
+    font-size:clamp(2rem,7vw,2.8rem);
+    font-weight:500;margin:0;line-height:1.05;
+  }
+  .hero-name{margin-top:.9rem;font-size:.78rem;opacity:.6;}
+  .hero-name button{
+    background:none;border:none;border-bottom:1px solid rgba(58,42,30,.35);
+    font-family:'Jost';font-size:.78rem;color:var(--espresso);
+    padding:0 0 1px;cursor:pointer;
+  }
+
+  /* ---------- GAME ---------- */
+  .game{
+    min-height:70vh;
+    padding:5vh 6vw 10vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .progress{font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:.6rem;text-align:center;}
+  .card{
+    width:100%;max-width:420px;
+    background:var(--cream);
+    border-radius:22px;
+    padding:2.2rem 1.6rem;
+    box-shadow:0 14px 34px rgba(58,42,30,.08);
+    filter:grayscale(0);
+    opacity:1;
+    transition:filter .5s ease,opacity .5s ease;
+  }
+  .game.pending .card{
+    filter:grayscale(1);
+    opacity:.5;
+    pointer-events:none;
+    box-shadow:0 14px 34px rgba(58,42,30,.04);
+  }
+  .waiting-badge{
+    display:inline-flex;align-items:center;gap:.5rem;
+    margin-bottom:1.6rem;
+    background:rgba(58,42,30,.08);
+    color:var(--espresso);
+    padding:.5rem 1rem;border-radius:999px;
+    font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;
+  }
+  .question{
+    font-family:'Cormorant Garamond',serif;font-style:italic;
+    font-size:1.5rem;text-align:center;margin:0 0 1.8rem;line-height:1.3;
+  }
+  .choices{display:flex;gap:.8rem;}
+  .choice{
+    flex:1;border:none;cursor:pointer;
+    border-radius:16px;padding:1.4rem .6rem;
+    font-family:'Cormorant Garamond',serif;font-size:1.15rem;
+    display:flex;flex-direction:column;align-items:center;gap:.4rem;
+    transition:transform .15s ease;
+    position:relative;
+  }
+  .choice:active{transform:scale(.96);}
+  .choice.holland{background:var(--rose);color:var(--espresso);}
+  .choice.zach{background:var(--navy);color:var(--cream);}
+  .choice.dim{opacity:.45;}
+  .choice.mine::after{
+    content:"your pick";
+    position:absolute;bottom:.45rem;
+    font-family:'Jost';font-size:.55rem;letter-spacing:.16em;text-transform:uppercase;
+    opacity:.8;
+  }
+  .choice[disabled]{cursor:default;}
+  .vote-state{
+    margin-top:1.4rem;text-align:center;font-size:.78rem;opacity:.7;line-height:1.5;
+  }
+  .waiting-dots span{
+    display:inline-block;width:5px;height:5px;border-radius:50%;
+    background:var(--navy);margin:0 2px;opacity:.3;
+    animation:blink 1.4s infinite;
+  }
+  .waiting-dots span:nth-child(2){animation-delay:.2s;}
+  .waiting-dots span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,100%{opacity:.2}50%{opacity:.9}}
+
+  .result-bar{margin-top:1.6rem;}
+  .track{display:flex;height:14px;border-radius:999px;overflow:hidden;background:#00000010;}
+  .track .fill-h{background:var(--rose);transition:width .6s ease;}
+  .track .fill-z{background:var(--navy);transition:width .6s ease;}
+  .labels{
+    display:flex;justify-content:space-between;
+    font-size:.75rem;margin-top:.5rem;color:var(--espresso);opacity:.8;
+  }
+  .voter-cols{display:flex;gap:.8rem;margin-top:1rem;}
+  .voter-col{flex:1;min-width:0;}
+  .voter-col h4{
+    margin:0 0 .5rem;font-family:'Jost';font-weight:500;
+    font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;opacity:.6;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:.3rem;}
+  .chip{
+    font-size:.7rem;padding:.22rem .55rem;border-radius:999px;
+    background:rgba(58,42,30,.07);
+    white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  }
+  .chip.h{background:rgba(221,168,174,.45);}
+  .chip.z{background:rgba(61,76,99,.16);}
+  .chip.me{outline:1px solid rgba(58,42,30,.35);}
+  .chips .none{font-size:.7rem;opacity:.4;font-style:italic;}
+
+  .done-msg{text-align:center;}
+  .done-msg .script{font-size:2.2rem;color:var(--moss);display:block;margin-bottom:.8rem;}
+  .footer-note{
+    margin-top:2.5rem;font-size:.75rem;opacity:.55;text-align:center;max-width:340px;
+  }
+
+  /* ---------- NAME MODAL ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(58,42,30,.45);
+    display:flex;align-items:center;justify-content:center;
+    padding:6vw;
+  }
+  .modal[hidden]{display:none;}
+  .modal-box{
+    background:var(--cream);border-radius:20px;
+    padding:2rem 1.6rem;width:100%;max-width:360px;text-align:center;
+    box-shadow:0 20px 50px rgba(58,42,30,.3);
+  }
+  .modal-box h3{
+    font-family:'Cormorant Garamond',serif;font-weight:500;
+    font-size:1.5rem;margin:0 0 .4rem;
+  }
+  .modal-box p{font-size:.8rem;opacity:.65;margin:0 0 1.4rem;}
+  .modal-box input{
+    width:100%;padding:.85rem 1rem;border-radius:12px;
+    border:1px solid rgba(58,42,30,.2);background:#fff;
+    font-family:'Jost';font-size:1rem;color:var(--espresso);
+    text-align:center;
+  }
+  .modal-box input:focus{outline:2px solid var(--moss);outline-offset:1px;}
+  .modal-box .err{color:#A5443F;font-size:.72rem;margin:.6rem 0 0;min-height:1em;}
+  .modal-box button{
+    margin-top:1.2rem;width:100%;
+    background:var(--espresso);color:var(--cream);
+    border:none;border-radius:999px;padding:.9rem;
+    font-family:'Jost';font-size:.85rem;letter-spacing:.05em;cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="back-link" href="index.html">← Back to the invite</a>
+  <div class="eyebrow">Wedding Shower</div>
+  <h1>More Likely To</h1>
+  <p class="hero-name" id="heroName"></p>
+</header>
+
+<section class="game pending" id="game">
+  <div class="progress" id="progress">Connecting…</div>
+
+  <div class="waiting-badge" id="waitingBadge" hidden>
+    <span class="waiting-dots"><span></span><span></span><span></span></span>
+    <span id="waitingText">Waiting for the host to start…</span>
+  </div>
+
+  <div class="card" id="cardArea"></div>
+
+  <p class="footer-note">Holland &amp; Zach are running this from the big screen. Your vote lands there live.</p>
+</section>
+
+<div class="modal" id="nameModal" hidden>
+  <div class="modal-box">
+    <h3>What's your name?</h3>
+    <p>So Holland &amp; Zach can see who voted for what.</p>
+    <input type="text" id="nameInput" placeholder="e.g. Aunt Carol" autocomplete="name" maxlength="28">
+    <p class="err" id="nameErr"></p>
+    <button id="nameSave">That's me</button>
+  </div>
+</div>
+
+<script>
+/* firebaseConfig comes from firebase-config.js, loaded above */
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+/* ================================================================ */
+
+const questions = [
+  "is more likely to cry during the ceremony",
+  "is more likely to forget the anniversary someday",
+  "is more likely to be late to their own wedding",
+  "is more likely to do the cooking on a random Tuesday",
+  "is more likely to control the thermostat",
+  "is more likely to plan a spontaneous trip",
+  "is more likely to cry during a sad movie",
+  "is more likely to fall asleep first on movie night",
+  "is more likely to win an argument, even when wrong",
+  "is more likely to hog the covers",
+  "is more likely to kill a houseplant",
+  "is more likely to overshare with strangers",
+  "is more likely to lose their phone at home",
+  "is more likely to cry at the reception speeches",
+  "is more likely to still be dancing at the end of the night"
+];
+
+/* ---------- identity (shared with index.html via localStorage) ---------- */
+let deviceId = localStorage.getItem("hz_device_id");
+if (!deviceId) {
+  deviceId = "d" + Math.random().toString(36).slice(2, 11);
+  localStorage.setItem("hz_device_id", deviceId);
+}
+let guestName = localStorage.getItem("hz_name") || "";
+
+const nameModal = document.getElementById("nameModal");
+const nameInput = document.getElementById("nameInput");
+const nameErr   = document.getElementById("nameErr");
+const heroName  = document.getElementById("heroName");
+let pendingName = null;
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function renderHeroName() {
+  heroName.innerHTML = guestName
+    ? `Playing as <strong>${esc(guestName)}</strong> · <button id="editName">not you?</button>`
+    : "";
+  const edit = document.getElementById("editName");
+  if (edit) edit.addEventListener("click", () => askName(null));
+}
+
+/* Resolves once a name exists. `after` runs when the name is confirmed. */
+function askName(after) {
+  if (guestName && after) { after(); return; }
+  pendingName = after || null;
+  nameInput.value = guestName;
+  nameErr.textContent = "";
+  nameModal.hidden = false;
+  setTimeout(() => nameInput.focus(), 50);
+}
+
+function saveName() {
+  const v = nameInput.value.trim().replace(/\s+/g, " ");
+  if (v.length < 2) { nameErr.textContent = "A first name is plenty — just need something."; return; }
+  const changed = v !== guestName;
+  guestName = v;
+  localStorage.setItem("hz_name", guestName);
+  nameModal.hidden = true;
+  renderHeroName();
+  if (changed) renameMyVotes();
+  const cb = pendingName; pendingName = null;
+  if (cb) cb();
+}
+
+/* Keep already-cast votes labelled with the current name. */
+function renameMyVotes() {
+  questions.forEach((_, i) => {
+    const ref = db.ref(`votes/q${i}/${deviceId}`);
+    ref.once("value", snap => { if (snap.exists()) ref.child("name").set(guestName); });
+  });
+}
+
+document.getElementById("nameSave").addEventListener("click", saveName);
+nameInput.addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+renderHeroName();
+
+/* ================================================================
+   GAME — the host drives it from results.html.
+   `game/current` is the question index (null = lobby, >= length = done).
+   `game/reveals/{i}` flips true when the host reveals that question.
+   ================================================================ */
+const cardArea   = document.getElementById("cardArea");
+const progressEl = document.getElementById("progress");
+
+let gameState = { current: null, reveals: {} };
+let currentQ  = null;      // index we're currently subscribed to
+let voteRef   = null;      // live listener for that question's votes
+let votes     = {};        // deviceId -> {name, choice}
+
+db.ref("game").on("value", snap => {
+  const v = snap.val() || {};
+  gameState = { current: (typeof v.current === "number" ? v.current : null), reveals: v.reveals || {} };
+  syncVoteListener();
+  renderGame();
+});
+
+function syncVoteListener() {
+  const q = gameState.current;
+  if (q === currentQ) return;
+  if (voteRef) voteRef.off();
+  currentQ = q;
+  votes = {};
+  if (typeof q !== "number" || q < 0 || q >= questions.length) { voteRef = null; return; }
+  voteRef = db.ref(`votes/q${q}`);
+  voteRef.on("value", snap => { votes = snap.val() || {}; renderGame(); });
+}
+
+function isRevealed(i) { return !!gameState.reveals[i]; }
+function myVote() { return (votes[deviceId] || {}).choice || null; }
+
+function tally() {
+  const list = Object.entries(votes).map(([id, v]) => ({
+    id, name: (v && v.name) || "A guest", choice: v && v.choice
+  }));
+  const h = list.filter(v => v.choice === "holland");
+  const z = list.filter(v => v.choice === "zach");
+  return { h, z, total: h.length + z.length };
+}
+
+function chipsHtml(list, side) {
+  if (!list.length) return `<span class="none">no votes</span>`;
+  return list
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(v => `<span class="chip ${side}${v.id === deviceId ? " me" : ""}">${esc(v.name)}</span>`)
+    .join("");
+}
+
+const gameSection  = document.getElementById("game");
+const waitingBadge = document.getElementById("waitingBadge");
+const waitingText  = document.getElementById("waitingText");
+
+function setPending(isPending, badgeText, showDots) {
+  gameSection.classList.toggle("pending", isPending);
+  waitingBadge.hidden = !badgeText;
+  if (badgeText) waitingText.textContent = badgeText;
+  waitingBadge.querySelector(".waiting-dots").hidden = !showDots;
+}
+
+function renderGame() {
+  const q = gameState.current;
+
+  if (typeof q !== "number") {
+    progressEl.textContent = "Not started yet";
+    setPending(true, "Waiting for the host to start…", true);
+    cardArea.innerHTML = `
+      <p class="question">Who is more likely to…?</p>
+      <div class="choices">
+        <button class="choice holland" disabled>Holland</button>
+        <button class="choice zach" disabled>Zach</button>
+      </div>`;
+    return;
+  }
+
+  if (q >= questions.length) {
+    progressEl.textContent = "All done";
+    setPending(true, "That's every question — thanks for playing!", false);
+    cardArea.innerHTML = `
+      <div class="done-msg">
+        <span class="script">Thank you!</span>
+        Look at the big screen for the full results 💛
+      </div>`;
+    return;
+  }
+
+  setPending(false);
+  const revealed = isRevealed(q);
+  const mine = myVote();
+  const { h, z, total } = tally();
+  const pctH = total ? Math.round((h.length / total) * 100) : 50;
+  const pctZ = total ? 100 - pctH : 50;
+
+  progressEl.textContent = `Question ${q + 1} of ${questions.length}`;
+
+  cardArea.innerHTML = `
+    <p class="question">Who ${questions[q]}?</p>
+    <div class="choices">
+      <button class="choice holland ${mine === "holland" ? "mine" : mine ? "dim" : ""}"
+              data-choice="holland" ${revealed ? "disabled" : ""}>Holland</button>
+      <button class="choice zach ${mine === "zach" ? "mine" : mine ? "dim" : ""}"
+              data-choice="zach" ${revealed ? "disabled" : ""}>Zach</button>
+    </div>
+    <p class="vote-state">${
+      !mine && !revealed ? "Tap your pick." :
+      !mine &&  revealed ? "Voting closed on this one." :
+      !revealed ? `Locked in — tap the other name if you change your mind.<br>
+                   ${total} vote${total === 1 ? "" : "s"} in so far. Waiting for the reveal
+                   <span class="waiting-dots"><span></span><span></span><span></span></span>` :
+      "Here's how everyone voted:"
+    }</p>
+    ${revealed ? `
+      <div class="result-bar">
+        <div class="track">
+          <div class="fill-h" style="width:${pctH}%"></div>
+          <div class="fill-z" style="width:${pctZ}%"></div>
+        </div>
+        <div class="labels">
+          <span>Holland ${pctH}% (${h.length})</span>
+          <span>Zach ${pctZ}% (${z.length})</span>
+        </div>
+        <div class="voter-cols">
+          <div class="voter-col">
+            <h4>Holland</h4>
+            <div class="chips">${chipsHtml(h, "h")}</div>
+          </div>
+          <div class="voter-col">
+            <h4>Zach</h4>
+            <div class="chips">${chipsHtml(z, "z")}</div>
+          </div>
+        </div>
+      </div>` : ""}
+  `;
+
+  cardArea.querySelectorAll(".choice").forEach(btn => {
+    btn.addEventListener("click", () => askName(() => submitVote(q, btn.dataset.choice)));
+  });
+}
+
+function submitVote(qIndex, choice) {
+  if (gameState.current !== qIndex || isRevealed(qIndex)) return;  // question moved on
+  db.ref(`votes/q${qIndex}/${deviceId}`).set({
+    name: guestName,
+    choice,
+    ts: firebase.database.ServerValue.TIMESTAMP
+  });
+}
+</script>
+</body>
+</html>
