@@ -284,6 +284,23 @@
   .recipe-photo-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
   .upload-btn.small{padding:.6rem 1.2rem;font-size:.76rem;}
   .recipe-form button[type="submit"]{border:none;cursor:pointer;}
+  #downloadBookBtn{margin-top:.6rem;}
+
+  /* Only the printable book renders when printing/"Save as PDF". */
+  .print-book{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    .print-book, .print-book *{visibility:visible;}
+    .print-book{display:block;position:absolute;top:0;left:0;width:100%;}
+    .print-page{page-break-after:always;padding:1in .6in;}
+    .print-page:last-child{page-break-after:auto;}
+    .print-page h1{font-family:'Cormorant Garamond',serif;font-size:2.2rem;text-align:center;}
+    .print-page .print-sub{text-align:center;opacity:.7;font-size:.9rem;}
+    .print-page h2{font-family:'Cormorant Garamond',serif;font-size:1.7rem;margin-bottom:.2rem;}
+    .print-page .print-by{font-style:italic;opacity:.7;font-size:.85rem;margin:0 0 .8rem;}
+    .print-page img{max-width:100%;max-height:4in;display:block;margin:0 0 .8rem;}
+    .print-page .print-text{white-space:pre-wrap;font-size:.95rem;line-height:1.5;}
+  }
 
   /* ---------- GAME TEASER ---------- */
   .game-teaser{background:var(--cream-deep);}
@@ -321,6 +338,29 @@
     border:none;border-radius:999px;padding:.9rem;
     font-family:'Jost';font-size:.85rem;letter-spacing:.05em;cursor:pointer;
   }
+  .caption-preview{
+    width:100%;max-height:180px;object-fit:contain;
+    border-radius:10px;margin:.6rem 0;background:rgba(58,42,30,.06);
+  }
+  .caption-box textarea{
+    width:100%;padding:.75rem .9rem;border-radius:10px;
+    border:1px solid rgba(58,42,30,.2);background:#fff;
+    font-family:'Jost';font-size:.85rem;color:var(--espresso);resize:vertical;
+  }
+  .caption-box textarea:focus{outline:2px solid var(--moss);outline-offset:1px;}
+  .modal-box .caption-skip{
+    background:none;color:var(--espresso);
+    border:1px solid rgba(58,42,30,.25);
+    margin-top:.6rem;
+  }
+  .slide-caption{
+    width:100%;max-width:680px;margin:0;
+    padding:.7rem .4rem 0;
+    font-size:.9rem;font-style:italic;
+    font-family:'Cormorant Garamond',serif;
+    text-align:center;opacity:.85;
+  }
+  .slide-caption[hidden]{display:none;}
 
   /* ---------- LIGHTBOX ---------- */
   .lightbox{
@@ -373,6 +413,7 @@
       <button class="nav prev" id="prevBtn" hidden aria-label="Previous photo">‹</button>
       <button class="nav next" id="nextBtn" hidden aria-label="Next photo">›</button>
     </div>
+    <p class="slide-caption" id="slideCaption" hidden></p>
     <div class="slide-meta">
       <span class="by" id="slideBy"></span>
       <span class="right">
@@ -414,6 +455,7 @@
       <button class="icon-btn danger" id="recipeDeleteBtn" hidden>Remove</button>
     </span>
   </div>
+  <button class="icon-btn" id="downloadBookBtn">Download the book (PDF)</button>
 
   <form class="recipe-form" id="recipeForm">
     <input type="text" id="recipeTitle" placeholder="Recipe name (e.g. Grandma's Chili)" maxlength="60">
@@ -448,11 +490,23 @@
   </div>
 </div>
 
+<div class="modal" id="captionModal" hidden>
+  <div class="modal-box caption-box">
+    <h3>Add a caption?</h3>
+    <img class="caption-preview" id="captionPreview" alt="">
+    <textarea id="captionInput" placeholder="Say something about this photo… (optional)" maxlength="140" rows="2"></textarea>
+    <button id="captionSave">Add photo</button>
+    <button id="captionSkip" class="caption-skip">Skip caption</button>
+  </div>
+</div>
+
 <div class="lightbox" id="lightbox" hidden>
   <button class="lb-close" id="lbClose" aria-label="Close">×</button>
   <img id="lbImg" alt="">
   <div class="lb-by" id="lbBy"></div>
 </div>
+
+<div class="print-book" id="printBook"></div>
 
 <script>
 /* firebaseConfig comes from firebase-config.js, loaded above */
@@ -548,6 +602,7 @@ const stage      = document.getElementById("stage");
 const layers     = [document.getElementById("layerA"), document.getElementById("layerB")];
 const stageMsg   = document.getElementById("stageMsg");
 const slideBy    = document.getElementById("slideBy");
+const slideCaption = document.getElementById("slideCaption");
 const slideCount = document.getElementById("slideCount");
 const thumbsEl   = document.getElementById("thumbs");
 const uploadStatus = document.getElementById("uploadStatus");
@@ -608,6 +663,32 @@ document.getElementById("fileInput").addEventListener("change", e => {
   askName(() => uploadFiles(files));
 });
 
+const captionModal   = document.getElementById("captionModal");
+const captionPreview = document.getElementById("captionPreview");
+const captionInput   = document.getElementById("captionInput");
+const captionSave    = document.getElementById("captionSave");
+const captionSkip    = document.getElementById("captionSkip");
+
+/* Resolves to the typed caption (or "" if skipped) once the guest confirms. */
+function askCaption(previewUrl) {
+  return new Promise(resolve => {
+    captionPreview.src = previewUrl;
+    captionInput.value = "";
+    captionModal.hidden = false;
+    setTimeout(() => captionInput.focus(), 50);
+    function finish(caption) {
+      captionModal.hidden = true;
+      captionSave.removeEventListener("click", onSave);
+      captionSkip.removeEventListener("click", onSkip);
+      resolve(caption);
+    }
+    function onSave() { finish(captionInput.value.trim().replace(/\s+/g, " ").slice(0, 140)); }
+    function onSkip() { finish(""); }
+    captionSave.addEventListener("click", onSave);
+    captionSkip.addEventListener("click", onSkip);
+  });
+}
+
 async function uploadFiles(files) {
   let done = 0, failed = 0;
   for (const file of files) {
@@ -617,11 +698,12 @@ async function uploadFiles(files) {
       if (file.size > MAX_FILE) throw new Error("too large");
       const bmp = await loadBitmap(file);
       const thumb = encodeJpeg(bmp, THUMB_DIM, .62);
+      const caption = await askCaption(thumb);
       const full  = encodeWithinBudget(bmp);
       if (bmp.close) bmp.close();
       const ref = db.ref("photos").push();
       await db.ref(`photoFull/${ref.key}`).set(full);
-      await ref.set({ by: guestName, deviceId, ts: firebase.database.ServerValue.TIMESTAMP, thumb });
+      await ref.set({ by: guestName, deviceId, ts: firebase.database.ServerValue.TIMESTAMP, thumb, caption });
       done++;
     } catch (err) {
       console.error("upload failed", file.name, err);
@@ -637,7 +719,7 @@ async function uploadFiles(files) {
 /* Push keys sort chronologically, so plain child_added arrives oldest → newest. */
 db.ref("photos").on("child_added", snap => {
   const v = snap.val() || {};
-  photos.push({ id: snap.key, by: v.by || "A guest", deviceId: v.deviceId || null, ts: v.ts || 0, thumb: v.thumb || "" });
+  photos.push({ id: snap.key, by: v.by || "A guest", deviceId: v.deviceId || null, ts: v.ts || 0, thumb: v.thumb || "", caption: v.caption || "" });
   addThumb(photos.length - 1);
   if (photos.length === 1) { stageMsg.hidden = true; showSlide(0); }
   updateSlideChrome();
@@ -664,7 +746,7 @@ function addThumb(i) {
   const btn = document.createElement("button");
   btn.className = "thumb";
   btn.style.backgroundImage = `url("${photos[i].thumb}")`;
-  btn.title = `Added by ${photos[i].by}`;
+  btn.title = photos[i].caption ? `${photos[i].caption} — added by ${photos[i].by}` : `Added by ${photos[i].by}`;
   btn.addEventListener("click", () => {
     const at = photos.findIndex(p => p.id === btn.dataset.id);
     showSlide(at === -1 ? i : at);
@@ -723,6 +805,9 @@ function updateSlideChrome() {
   prevBtn.hidden = nextBtn.hidden = photos.length < 2;
   slideCount.textContent = has ? `${slideIdx + 1} / ${photos.length}` : "";
   slideBy.textContent = has ? `Added by ${photos[slideIdx].by}` : "";
+  const cap = has ? photos[slideIdx].caption : "";
+  slideCaption.textContent = cap || "";
+  slideCaption.hidden = !cap;
   playBtn.hidden = photos.length < 2;
   deleteBtn.hidden = !(has && photos[slideIdx].deviceId === deviceId);
   markActiveThumb();
@@ -785,7 +870,7 @@ stage.addEventListener("click", async e => {
   if (e.target.closest(".nav") || !photos.length) return;
   const photo = photos[slideIdx];
   document.getElementById("lbImg").src = (await getFull(photo.id)) || photo.thumb;
-  document.getElementById("lbBy").textContent = `Added by ${photo.by}`;
+  document.getElementById("lbBy").textContent = photo.caption ? `${photo.caption} — added by ${photo.by}` : `Added by ${photo.by}`;
   lightbox.hidden = false;
 });
 document.getElementById("lbClose").addEventListener("click", () => { lightbox.hidden = true; });
@@ -940,6 +1025,51 @@ async function deleteCurrentRecipe() {
 recipePrev.addEventListener("click", () => turnRecipe(-1));
 recipeNext.addEventListener("click", () => turnRecipe(1));
 recipeDeleteBtn.addEventListener("click", deleteCurrentRecipe);
+
+/* ---- download the whole book as a PDF (via the browser's print dialog) ---- */
+const downloadBookBtn = document.getElementById("downloadBookBtn");
+const printBook = document.getElementById("printBook");
+
+downloadBookBtn.addEventListener("click", async () => {
+  if (!recipes.length) { alert("No recipes yet — nothing to download!"); return; }
+  downloadBookBtn.disabled = true;
+  const original = downloadBookBtn.textContent;
+  downloadBookBtn.textContent = "Preparing the book…";
+  try {
+    await buildPrintableBook();
+    window.print();
+  } catch (err) {
+    console.error("build printable book failed", err);
+    alert("Couldn't prepare the book for download — try again.");
+  }
+  downloadBookBtn.disabled = false;
+  downloadBookBtn.textContent = original;
+});
+
+async function buildPrintableBook() {
+  printBook.innerHTML = `
+    <div class="print-page">
+      <h1>Holland &amp; Zach's Recipe Book</h1>
+      <p class="print-sub">Recipes shared by everyone at the shower</p>
+    </div>
+  `;
+  for (const r of recipes) {
+    let imgSrc = r.thumb || "";
+    if (r.thumb) {
+      const full = await getRecipeFull(r.id);
+      if (full) imgSrc = full;
+    }
+    const page = document.createElement("div");
+    page.className = "print-page";
+    page.innerHTML = `
+      <h2>${esc(r.title)}</h2>
+      <p class="print-by">Shared by ${esc(r.by)}</p>
+      ${imgSrc ? `<img src="${imgSrc}" alt="">` : ""}
+      ${r.text ? `<div class="print-text">${esc(r.text)}</div>` : ""}
+    `;
+    printBook.appendChild(page);
+  }
+}
 
 /* Swipe through the book on touch devices. */
 let bookTouchX = null;
